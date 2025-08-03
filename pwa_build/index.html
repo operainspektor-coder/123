@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="google" value="notranslate">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="manifest" href="manifest.json">
+  <title>Всё получается</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 20px; background: #fff; color: #333; }
+    .container { max-width: 500px; margin: auto; }
+    .title { text-align: center; font-size: 24px; margin-bottom: 5px; }
+    .date { text-align: center; margin-bottom: 15px; }
+    .task { display: flex; align-items: center; margin: 8px 0; }
+    .motivation { font-style: italic; color: #666; margin-top: 15px; text-align: center; }
+    .nav { display: flex; justify-content: space-between; margin-top: 20px; }
+    button { padding: 8px 12px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title" id="day"></div>
+    <div class="date" id="date"></div>
+    <div class="task"><input type="checkbox" id="food"/><label for="food" id="food-label"></label></div>
+    <div class="task"><input type="checkbox" id="move"/><label for="move" id="move-label"></label></div>
+    <div class="task"><input type="checkbox" id="mind"/><label for="mind" id="mind-label"></label></div>
+    <div class="task"><input type="checkbox" id="focus"/><label for="focus" id="focus-label"></label></div>
+    <div class="motivation" id="motivation"></div>
+    <div class="nav">
+      <button id="prev">Назад</button>
+      <button id="next">Вперёд</button>
+    </div>
+  </div>
+<script>
+  let plan = [];
+  let dayIndex = 0;
+  let completed = JSON.parse(localStorage.getItem('completed')) || {};
+  fetch('plan.json')
+    .then(res => res.json())
+    .then(data => {
+      plan = data;
+      render();
+    });
+  function render() {
+    const today = plan[dayIndex];
+    document.getElementById('day').textContent = 'День ' + (dayIndex+1);
+    document.getElementById('date').textContent = today['Дата'];
+    const fields = ['Питание','Движение','Сознание','Фокус дня'];
+    const keys = ['food','move','mind','focus'];
+    keys.forEach((key, idx) => {
+      const checkbox = document.getElementById(key);
+      const label = document.getElementById(key+'-label');
+      checkbox.checked = completed[dayIndex+'-'+idx] || false;
+      label.textContent = ' ' + fields[idx] + ': ' + today[fields[idx]];
+      checkbox.onchange = () => {
+        completed[dayIndex+'-'+idx] = checkbox.checked;
+        localStorage.setItem('completed', JSON.stringify(completed));
+      };
+    });
+    document.getElementById('motivation').textContent = today['Мотивация'];
+    document.getElementById('prev').disabled = dayIndex === 0;
+    document.getElementById('next').disabled = dayIndex === plan.length - 1;
+  }
+  document.getElementById('prev').onclick = () => { dayIndex--; render(); };
+  document.getElementById('next').onclick = () => { dayIndex++; render(); };
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js');
+  }
+</script>
+</body>
+</html>
